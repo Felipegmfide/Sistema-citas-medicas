@@ -37,18 +37,3 @@ BEGIN
     END IF;
 END;
 /
-
--- ==========================================
--- VALIDAR CORREO DE MEDICO
--- ==========================================
-
-CREATE OR REPLACE TRIGGER TR_VALIDAR_CORREO_MEDICO
-BEFORE INSERT OR UPDATE OF CORREO ON MEDICO
-FOR EACH ROW
-BEGIN
-    IF :NEW.CORREO IS NULL OR
-       NOT REGEXP_LIKE(TRIM(:NEW.CORREO), '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') THEN
-        RAISE_APPLICATION_ERROR(-20010, 'EL FORMATO DEL CORREO DEL MEDICO NO ES VALIDO');
-    END IF;
-END;
-/
