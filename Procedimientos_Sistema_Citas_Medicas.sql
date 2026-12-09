@@ -824,3 +824,592 @@ END;
 SELECT ID_PACIENTE, NOMBRE, IDENTIFICACION
 FROM PACIENTE
 WHERE ID_PACIENTE = 1;
+
+-- ============================================================================
+-- CRUD COMPLETO: PACIENTE, MEDICO Y ESPECIALIDAD
+-- ============================================================================
+
+-- ==========================================
+-- PACIENTE: INSERTAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_INSERTAR_PACIENTE (
+    P_ID_PACIENTE      IN PACIENTE.ID_PACIENTE%TYPE DEFAULT NULL,
+    P_ID_USUARIO       IN PACIENTE.ID_USUARIO%TYPE,
+    P_IDENTIFICACION   IN PACIENTE.IDENTIFICACION%TYPE,
+    P_NOMBRE           IN PACIENTE.NOMBRE%TYPE,
+    P_APELLIDO1        IN PACIENTE.APELLIDO1%TYPE,
+    P_APELLIDO2        IN PACIENTE.APELLIDO2%TYPE DEFAULT NULL,
+    P_TELEFONO         IN PACIENTE.TELEFONO%TYPE DEFAULT NULL,
+    P_FECHA_NACIMIENTO IN PACIENTE.FECHA_NACIMIENTO%TYPE DEFAULT NULL,
+    P_DIRECCION        IN PACIENTE.DIRECCION%TYPE DEFAULT NULL,
+    P_ESTADO           IN PACIENTE.ESTADO%TYPE DEFAULT 'ACTIVO'
+) AS
+    V_ID_PACIENTE PACIENTE.ID_PACIENTE%TYPE;
+    V_EXISTE      NUMBER;
+BEGIN
+    IF P_ID_USUARIO IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20301, 'El ID de usuario es obligatorio.');
+    END IF;
+
+    IF P_IDENTIFICACION IS NULL OR TRIM(P_IDENTIFICACION) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20302, 'La identificacion del paciente es obligatoria.');
+    END IF;
+
+    IF P_NOMBRE IS NULL OR TRIM(P_NOMBRE) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20303, 'El nombre del paciente es obligatorio.');
+    END IF;
+
+    IF P_APELLIDO1 IS NULL OR TRIM(P_APELLIDO1) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20304, 'El primer apellido del paciente es obligatorio.');
+    END IF;
+
+    IF P_ESTADO IS NULL OR P_ESTADO NOT IN ('ACTIVO', 'INACTIVO') THEN
+        RAISE_APPLICATION_ERROR(-20305, 'El estado del paciente debe ser ACTIVO o INACTIVO.');
+    END IF;
+
+    IF P_FECHA_NACIMIENTO IS NOT NULL AND P_FECHA_NACIMIENTO > TRUNC(SYSDATE) THEN
+        RAISE_APPLICATION_ERROR(-20306, 'La fecha de nacimiento no puede ser futura.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM USUARIO WHERE ID_USUARIO = P_ID_USUARIO;
+    IF V_EXISTE = 0 THEN
+        RAISE_APPLICATION_ERROR(-20307, 'El usuario indicado no existe.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM PACIENTE WHERE ID_USUARIO = P_ID_USUARIO;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20308, 'El usuario indicado ya esta asociado a otro paciente.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM PACIENTE
+    WHERE UPPER(TRIM(IDENTIFICACION)) = UPPER(TRIM(P_IDENTIFICACION));
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20309, 'Ya existe un paciente registrado con esa identificacion.');
+    END IF;
+
+    IF P_ID_PACIENTE IS NULL THEN
+        V_ID_PACIENTE := SEQ_PACIENTE.NEXTVAL;
+    ELSE
+        SELECT COUNT(*) INTO V_EXISTE FROM PACIENTE WHERE ID_PACIENTE = P_ID_PACIENTE;
+        IF V_EXISTE > 0 THEN
+            RAISE_APPLICATION_ERROR(-20310, 'El identificador de paciente ya existe.');
+        END IF;
+        V_ID_PACIENTE := P_ID_PACIENTE;
+    END IF;
+
+    INSERT INTO PACIENTE (
+        ID_PACIENTE, ID_USUARIO, IDENTIFICACION, NOMBRE, APELLIDO1,
+        APELLIDO2, TELEFONO, FECHA_NACIMIENTO, DIRECCION, ESTADO
+    ) VALUES (
+        V_ID_PACIENTE, P_ID_USUARIO, TRIM(P_IDENTIFICACION), TRIM(P_NOMBRE), TRIM(P_APELLIDO1),
+        TRIM(P_APELLIDO2), TRIM(P_TELEFONO), P_FECHA_NACIMIENTO, TRIM(P_DIRECCION), P_ESTADO
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Paciente registrado correctamente. ID: ' || V_ID_PACIENTE);
+END;
+/
+
+-- ==========================================
+-- PACIENTE: CONSULTAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_CONSULTAR_PACIENTE (
+    P_ID_PACIENTE IN PACIENTE.ID_PACIENTE%TYPE DEFAULT NULL,
+    P_RESULTADO   OUT SYS_REFCURSOR
+) AS
+BEGIN
+    IF P_ID_PACIENTE IS NULL THEN
+        OPEN P_RESULTADO FOR
+            SELECT * FROM PACIENTE ORDER BY ID_PACIENTE;
+    ELSE
+        OPEN P_RESULTADO FOR
+            SELECT * FROM PACIENTE WHERE ID_PACIENTE = P_ID_PACIENTE;
+    END IF;
+END;
+/
+
+-- ==========================================
+-- PACIENTE: ACTUALIZAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_ACTUALIZAR_PACIENTE (
+    P_ID_PACIENTE      IN PACIENTE.ID_PACIENTE%TYPE,
+    P_ID_USUARIO       IN PACIENTE.ID_USUARIO%TYPE,
+    P_IDENTIFICACION   IN PACIENTE.IDENTIFICACION%TYPE,
+    P_NOMBRE           IN PACIENTE.NOMBRE%TYPE,
+    P_APELLIDO1        IN PACIENTE.APELLIDO1%TYPE,
+    P_APELLIDO2        IN PACIENTE.APELLIDO2%TYPE DEFAULT NULL,
+    P_TELEFONO         IN PACIENTE.TELEFONO%TYPE DEFAULT NULL,
+    P_FECHA_NACIMIENTO IN PACIENTE.FECHA_NACIMIENTO%TYPE DEFAULT NULL,
+    P_DIRECCION        IN PACIENTE.DIRECCION%TYPE DEFAULT NULL,
+    P_ESTADO           IN PACIENTE.ESTADO%TYPE
+) AS
+    V_EXISTE NUMBER;
+BEGIN
+    IF P_ID_PACIENTE IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20311, 'El ID del paciente es obligatorio.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM PACIENTE WHERE ID_PACIENTE = P_ID_PACIENTE;
+    IF V_EXISTE = 0 THEN
+        RAISE_APPLICATION_ERROR(-20312, 'El paciente que desea actualizar no existe.');
+    END IF;
+
+    IF P_ID_USUARIO IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20301, 'El ID de usuario es obligatorio.');
+    END IF;
+
+    IF P_IDENTIFICACION IS NULL OR TRIM(P_IDENTIFICACION) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20302, 'La identificacion del paciente es obligatoria.');
+    END IF;
+
+    IF P_NOMBRE IS NULL OR TRIM(P_NOMBRE) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20303, 'El nombre del paciente es obligatorio.');
+    END IF;
+
+    IF P_APELLIDO1 IS NULL OR TRIM(P_APELLIDO1) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20304, 'El primer apellido del paciente es obligatorio.');
+    END IF;
+
+    IF P_ESTADO IS NULL OR P_ESTADO NOT IN ('ACTIVO', 'INACTIVO') THEN
+        RAISE_APPLICATION_ERROR(-20305, 'El estado del paciente debe ser ACTIVO o INACTIVO.');
+    END IF;
+
+    IF P_FECHA_NACIMIENTO IS NOT NULL AND P_FECHA_NACIMIENTO > TRUNC(SYSDATE) THEN
+        RAISE_APPLICATION_ERROR(-20306, 'La fecha de nacimiento no puede ser futura.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM USUARIO WHERE ID_USUARIO = P_ID_USUARIO;
+    IF V_EXISTE = 0 THEN
+        RAISE_APPLICATION_ERROR(-20307, 'El usuario indicado no existe.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM PACIENTE
+    WHERE ID_USUARIO = P_ID_USUARIO AND ID_PACIENTE <> P_ID_PACIENTE;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20308, 'El usuario indicado ya esta asociado a otro paciente.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM PACIENTE
+    WHERE UPPER(TRIM(IDENTIFICACION)) = UPPER(TRIM(P_IDENTIFICACION))
+      AND ID_PACIENTE <> P_ID_PACIENTE;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20309, 'Ya existe otro paciente con esa identificacion.');
+    END IF;
+
+    UPDATE PACIENTE
+    SET ID_USUARIO       = P_ID_USUARIO,
+        IDENTIFICACION   = TRIM(P_IDENTIFICACION),
+        NOMBRE           = TRIM(P_NOMBRE),
+        APELLIDO1        = TRIM(P_APELLIDO1),
+        APELLIDO2        = TRIM(P_APELLIDO2),
+        TELEFONO         = TRIM(P_TELEFONO),
+        FECHA_NACIMIENTO = P_FECHA_NACIMIENTO,
+        DIRECCION        = TRIM(P_DIRECCION),
+        ESTADO           = P_ESTADO
+    WHERE ID_PACIENTE = P_ID_PACIENTE;
+
+    DBMS_OUTPUT.PUT_LINE('Paciente actualizado correctamente.');
+END;
+/
+
+-- ==========================================
+-- PACIENTE: ELIMINAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_ELIMINAR_PACIENTE (
+    P_ID_PACIENTE IN PACIENTE.ID_PACIENTE%TYPE
+) AS
+    V_EXISTE NUMBER;
+BEGIN
+    IF P_ID_PACIENTE IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20311, 'El ID del paciente es obligatorio.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM CITA WHERE ID_PACIENTE = P_ID_PACIENTE;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20313, 'No se puede eliminar el paciente porque tiene citas asociadas.');
+    END IF;
+
+    DELETE FROM PACIENTE WHERE ID_PACIENTE = P_ID_PACIENTE;
+
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20314, 'El paciente que desea eliminar no existe.');
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Paciente eliminado correctamente.');
+EXCEPTION
+    WHEN OTHERS THEN
+        IF SQLCODE = -2292 THEN
+            RAISE_APPLICATION_ERROR(-20315, 'No se puede eliminar el paciente porque tiene registros relacionados.');
+        ELSE
+            RAISE;
+        END IF;
+END;
+/
+
+-- ==========================================
+-- MEDICO: INSERTAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_INSERTAR_MEDICO (
+    P_ID_MEDICO      IN MEDICO.ID_MEDICO%TYPE DEFAULT NULL,
+    P_IDENTIFICACION IN MEDICO.IDENTIFICACION%TYPE,
+    P_NOMBRE         IN MEDICO.NOMBRE%TYPE,
+    P_APELLIDO1      IN MEDICO.APELLIDO1%TYPE,
+    P_APELLIDO2      IN MEDICO.APELLIDO2%TYPE DEFAULT NULL,
+    P_TELEFONO       IN MEDICO.TELEFONO%TYPE DEFAULT NULL,
+    P_CORREO         IN MEDICO.CORREO%TYPE,
+    P_ESTADO         IN MEDICO.ESTADO%TYPE DEFAULT 'ACTIVO'
+) AS
+    V_ID_MEDICO MEDICO.ID_MEDICO%TYPE;
+    V_EXISTE    NUMBER;
+BEGIN
+    IF P_IDENTIFICACION IS NULL OR TRIM(P_IDENTIFICACION) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20401, 'La identificacion del medico es obligatoria.');
+    END IF;
+
+    IF P_NOMBRE IS NULL OR TRIM(P_NOMBRE) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20402, 'El nombre del medico es obligatorio.');
+    END IF;
+
+    IF P_APELLIDO1 IS NULL OR TRIM(P_APELLIDO1) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20403, 'El primer apellido del medico es obligatorio.');
+    END IF;
+
+    IF P_CORREO IS NULL OR TRIM(P_CORREO) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20404, 'El correo del medico es obligatorio.');
+    END IF;
+
+    IF NOT REGEXP_LIKE(TRIM(P_CORREO), '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') THEN
+        RAISE_APPLICATION_ERROR(-20405, 'El formato del correo del medico no es valido.');
+    END IF;
+
+    IF P_ESTADO IS NULL OR P_ESTADO NOT IN ('ACTIVO', 'INACTIVO') THEN
+        RAISE_APPLICATION_ERROR(-20406, 'El estado del medico debe ser ACTIVO o INACTIVO.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM MEDICO
+    WHERE UPPER(TRIM(IDENTIFICACION)) = UPPER(TRIM(P_IDENTIFICACION));
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20407, 'Ya existe un medico registrado con esa identificacion.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM MEDICO
+    WHERE UPPER(TRIM(CORREO)) = UPPER(TRIM(P_CORREO));
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20408, 'Ya existe un medico registrado con ese correo.');
+    END IF;
+
+    IF P_ID_MEDICO IS NULL THEN
+        V_ID_MEDICO := SEQ_MEDICO.NEXTVAL;
+    ELSE
+        SELECT COUNT(*) INTO V_EXISTE FROM MEDICO WHERE ID_MEDICO = P_ID_MEDICO;
+        IF V_EXISTE > 0 THEN
+            RAISE_APPLICATION_ERROR(-20409, 'El identificador de medico ya existe.');
+        END IF;
+        V_ID_MEDICO := P_ID_MEDICO;
+    END IF;
+
+    INSERT INTO MEDICO (
+        ID_MEDICO, IDENTIFICACION, NOMBRE, APELLIDO1,
+        APELLIDO2, TELEFONO, CORREO, ESTADO
+    ) VALUES (
+        V_ID_MEDICO, TRIM(P_IDENTIFICACION), TRIM(P_NOMBRE), TRIM(P_APELLIDO1),
+        TRIM(P_APELLIDO2), TRIM(P_TELEFONO), LOWER(TRIM(P_CORREO)), P_ESTADO
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Medico registrado correctamente. ID: ' || V_ID_MEDICO);
+END;
+/
+
+-- ==========================================
+-- MEDICO: CONSULTAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_CONSULTAR_MEDICO (
+    P_ID_MEDICO IN MEDICO.ID_MEDICO%TYPE DEFAULT NULL,
+    P_RESULTADO OUT SYS_REFCURSOR
+) AS
+BEGIN
+    IF P_ID_MEDICO IS NULL THEN
+        OPEN P_RESULTADO FOR
+            SELECT * FROM MEDICO ORDER BY ID_MEDICO;
+    ELSE
+        OPEN P_RESULTADO FOR
+            SELECT * FROM MEDICO WHERE ID_MEDICO = P_ID_MEDICO;
+    END IF;
+END;
+/
+
+-- ==========================================
+-- MEDICO: ACTUALIZAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_ACTUALIZAR_MEDICO (
+    P_ID_MEDICO      IN MEDICO.ID_MEDICO%TYPE,
+    P_IDENTIFICACION IN MEDICO.IDENTIFICACION%TYPE,
+    P_NOMBRE         IN MEDICO.NOMBRE%TYPE,
+    P_APELLIDO1      IN MEDICO.APELLIDO1%TYPE,
+    P_APELLIDO2      IN MEDICO.APELLIDO2%TYPE DEFAULT NULL,
+    P_TELEFONO       IN MEDICO.TELEFONO%TYPE DEFAULT NULL,
+    P_CORREO         IN MEDICO.CORREO%TYPE,
+    P_ESTADO         IN MEDICO.ESTADO%TYPE
+) AS
+    V_EXISTE NUMBER;
+BEGIN
+    IF P_ID_MEDICO IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20410, 'El ID del medico es obligatorio.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM MEDICO WHERE ID_MEDICO = P_ID_MEDICO;
+    IF V_EXISTE = 0 THEN
+        RAISE_APPLICATION_ERROR(-20411, 'El medico que desea actualizar no existe.');
+    END IF;
+
+    IF P_IDENTIFICACION IS NULL OR TRIM(P_IDENTIFICACION) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20401, 'La identificacion del medico es obligatoria.');
+    END IF;
+
+    IF P_NOMBRE IS NULL OR TRIM(P_NOMBRE) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20402, 'El nombre del medico es obligatorio.');
+    END IF;
+
+    IF P_APELLIDO1 IS NULL OR TRIM(P_APELLIDO1) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20403, 'El primer apellido del medico es obligatorio.');
+    END IF;
+
+    IF P_CORREO IS NULL OR TRIM(P_CORREO) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20404, 'El correo del medico es obligatorio.');
+    END IF;
+
+    IF NOT REGEXP_LIKE(TRIM(P_CORREO), '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') THEN
+        RAISE_APPLICATION_ERROR(-20405, 'El formato del correo del medico no es valido.');
+    END IF;
+
+    IF P_ESTADO IS NULL OR P_ESTADO NOT IN ('ACTIVO', 'INACTIVO') THEN
+        RAISE_APPLICATION_ERROR(-20406, 'El estado del medico debe ser ACTIVO o INACTIVO.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM MEDICO
+    WHERE UPPER(TRIM(IDENTIFICACION)) = UPPER(TRIM(P_IDENTIFICACION))
+      AND ID_MEDICO <> P_ID_MEDICO;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20407, 'Ya existe otro medico con esa identificacion.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM MEDICO
+    WHERE UPPER(TRIM(CORREO)) = UPPER(TRIM(P_CORREO))
+      AND ID_MEDICO <> P_ID_MEDICO;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20408, 'Ya existe otro medico con ese correo.');
+    END IF;
+
+    UPDATE MEDICO
+    SET IDENTIFICACION = TRIM(P_IDENTIFICACION),
+        NOMBRE         = TRIM(P_NOMBRE),
+        APELLIDO1      = TRIM(P_APELLIDO1),
+        APELLIDO2      = TRIM(P_APELLIDO2),
+        TELEFONO       = TRIM(P_TELEFONO),
+        CORREO         = LOWER(TRIM(P_CORREO)),
+        ESTADO         = P_ESTADO
+    WHERE ID_MEDICO = P_ID_MEDICO;
+
+    DBMS_OUTPUT.PUT_LINE('Medico actualizado correctamente.');
+END;
+/
+
+-- ==========================================
+-- MEDICO: ELIMINAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_ELIMINAR_MEDICO (
+    P_ID_MEDICO IN MEDICO.ID_MEDICO%TYPE
+) AS
+    V_EXISTE NUMBER;
+BEGIN
+    IF P_ID_MEDICO IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20410, 'El ID del medico es obligatorio.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM CITA WHERE ID_MEDICO = P_ID_MEDICO;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20412, 'No se puede eliminar el medico porque tiene citas asociadas.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM HORARIO WHERE ID_MEDICO = P_ID_MEDICO;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20413, 'No se puede eliminar el medico porque tiene horarios asignados.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM MEDICO_ESPECIALIDAD WHERE ID_MEDICO = P_ID_MEDICO;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20414, 'No se puede eliminar el medico porque tiene especialidades asignadas.');
+    END IF;
+
+    DELETE FROM MEDICO WHERE ID_MEDICO = P_ID_MEDICO;
+
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20415, 'El medico que desea eliminar no existe.');
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Medico eliminado correctamente.');
+EXCEPTION
+    WHEN OTHERS THEN
+        IF SQLCODE = -2292 THEN
+            RAISE_APPLICATION_ERROR(-20416, 'No se puede eliminar el medico porque tiene registros relacionados.');
+        ELSE
+            RAISE;
+        END IF;
+END;
+/
+
+-- ==========================================
+-- ESPECIALIDAD: INSERTAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_INSERTAR_ESPECIALIDAD (
+    P_ID_ESPECIALIDAD IN ESPECIALIDAD.ID_ESPECIALIDAD%TYPE DEFAULT NULL,
+    P_NOMBRE          IN ESPECIALIDAD.NOMBRE%TYPE,
+    P_DESCRIPCION     IN ESPECIALIDAD.DESCRIPCION%TYPE DEFAULT NULL,
+    P_ESTADO          IN ESPECIALIDAD.ESTADO%TYPE DEFAULT 'ACTIVO'
+) AS
+    V_ID_ESPECIALIDAD ESPECIALIDAD.ID_ESPECIALIDAD%TYPE;
+    V_EXISTE          NUMBER;
+BEGIN
+    IF P_NOMBRE IS NULL OR TRIM(P_NOMBRE) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20501, 'El nombre de la especialidad es obligatorio.');
+    END IF;
+
+    IF P_ESTADO IS NULL OR P_ESTADO NOT IN ('ACTIVO', 'INACTIVO') THEN
+        RAISE_APPLICATION_ERROR(-20502, 'El estado de la especialidad debe ser ACTIVO o INACTIVO.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM ESPECIALIDAD
+    WHERE UPPER(TRIM(NOMBRE)) = UPPER(TRIM(P_NOMBRE));
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20503, 'Ya existe una especialidad registrada con ese nombre.');
+    END IF;
+
+    IF P_ID_ESPECIALIDAD IS NULL THEN
+        V_ID_ESPECIALIDAD := SEQ_ESPECIALIDAD.NEXTVAL;
+    ELSE
+        SELECT COUNT(*) INTO V_EXISTE FROM ESPECIALIDAD WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+        IF V_EXISTE > 0 THEN
+            RAISE_APPLICATION_ERROR(-20504, 'El identificador de especialidad ya existe.');
+        END IF;
+        V_ID_ESPECIALIDAD := P_ID_ESPECIALIDAD;
+    END IF;
+
+    INSERT INTO ESPECIALIDAD (
+        ID_ESPECIALIDAD, NOMBRE, DESCRIPCION, ESTADO
+    ) VALUES (
+        V_ID_ESPECIALIDAD, TRIM(P_NOMBRE), TRIM(P_DESCRIPCION), P_ESTADO
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Especialidad registrada correctamente. ID: ' || V_ID_ESPECIALIDAD);
+END;
+/
+
+-- ==========================================
+-- ESPECIALIDAD: CONSULTAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_CONSULTAR_ESPECIALIDAD (
+    P_ID_ESPECIALIDAD IN ESPECIALIDAD.ID_ESPECIALIDAD%TYPE DEFAULT NULL,
+    P_RESULTADO       OUT SYS_REFCURSOR
+) AS
+BEGIN
+    IF P_ID_ESPECIALIDAD IS NULL THEN
+        OPEN P_RESULTADO FOR
+            SELECT * FROM ESPECIALIDAD ORDER BY ID_ESPECIALIDAD;
+    ELSE
+        OPEN P_RESULTADO FOR
+            SELECT * FROM ESPECIALIDAD WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+    END IF;
+END;
+/
+
+-- ==========================================
+-- ESPECIALIDAD: ACTUALIZAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_ACTUALIZAR_ESPECIALIDAD (
+    P_ID_ESPECIALIDAD IN ESPECIALIDAD.ID_ESPECIALIDAD%TYPE,
+    P_NOMBRE          IN ESPECIALIDAD.NOMBRE%TYPE,
+    P_DESCRIPCION     IN ESPECIALIDAD.DESCRIPCION%TYPE DEFAULT NULL,
+    P_ESTADO          IN ESPECIALIDAD.ESTADO%TYPE
+) AS
+    V_EXISTE NUMBER;
+BEGIN
+    IF P_ID_ESPECIALIDAD IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20505, 'El ID de la especialidad es obligatorio.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM ESPECIALIDAD WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+    IF V_EXISTE = 0 THEN
+        RAISE_APPLICATION_ERROR(-20506, 'La especialidad que desea actualizar no existe.');
+    END IF;
+
+    IF P_NOMBRE IS NULL OR TRIM(P_NOMBRE) IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20501, 'El nombre de la especialidad es obligatorio.');
+    END IF;
+
+    IF P_ESTADO IS NULL OR P_ESTADO NOT IN ('ACTIVO', 'INACTIVO') THEN
+        RAISE_APPLICATION_ERROR(-20502, 'El estado de la especialidad debe ser ACTIVO o INACTIVO.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE
+    FROM ESPECIALIDAD
+    WHERE UPPER(TRIM(NOMBRE)) = UPPER(TRIM(P_NOMBRE))
+      AND ID_ESPECIALIDAD <> P_ID_ESPECIALIDAD;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20503, 'Ya existe otra especialidad registrada con ese nombre.');
+    END IF;
+
+    UPDATE ESPECIALIDAD
+    SET NOMBRE      = TRIM(P_NOMBRE),
+        DESCRIPCION = TRIM(P_DESCRIPCION),
+        ESTADO      = P_ESTADO
+    WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+
+    DBMS_OUTPUT.PUT_LINE('Especialidad actualizada correctamente.');
+END;
+/
+
+-- ==========================================
+-- ESPECIALIDAD: ELIMINAR
+-- ==========================================
+CREATE OR REPLACE PROCEDURE PD_ELIMINAR_ESPECIALIDAD (
+    P_ID_ESPECIALIDAD IN ESPECIALIDAD.ID_ESPECIALIDAD%TYPE
+) AS
+    V_EXISTE NUMBER;
+BEGIN
+    IF P_ID_ESPECIALIDAD IS NULL THEN
+        RAISE_APPLICATION_ERROR(-20505, 'El ID de la especialidad es obligatorio.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM CITA WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20507, 'No se puede eliminar la especialidad porque tiene citas asociadas.');
+    END IF;
+
+    SELECT COUNT(*) INTO V_EXISTE FROM MEDICO_ESPECIALIDAD WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+    IF V_EXISTE > 0 THEN
+        RAISE_APPLICATION_ERROR(-20508, 'No se puede eliminar la especialidad porque esta asignada a medicos.');
+    END IF;
+
+    DELETE FROM ESPECIALIDAD WHERE ID_ESPECIALIDAD = P_ID_ESPECIALIDAD;
+
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20509, 'La especialidad que desea eliminar no existe.');
+    END IF;
+
+    DBMS_OUTPUT.PUT_LINE('Especialidad eliminada correctamente.');
+EXCEPTION
+    WHEN OTHERS THEN
+        IF SQLCODE = -2292 THEN
+            RAISE_APPLICATION_ERROR(-20510, 'No se puede eliminar la especialidad porque tiene registros relacionados.');
+        ELSE
+            RAISE;
+        END IF;
+END;
+/
