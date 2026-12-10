@@ -10,7 +10,7 @@ public class SeguridadApiConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http.authorizeHttpRequests(auth -> auth
-            .requestMatchers("/", "/index.html", "/api/**").permitAll()
+            .requestMatchers("/", "/index.html", "/panel.css", "/panel.js", "/api/**").permitAll()
             .anyRequest().authenticated())
             .build();
     }

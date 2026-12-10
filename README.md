@@ -22,15 +22,21 @@ Los archivos `pruebas/Ejemplos_*.sql` conservan los ejercicios de avances anteri
 
 ## Ejecutar la aplicación
 
-Con Java 21, abra PowerShell en `citas-medicas`. Defina la conexión en esa sesión y ejecute:
+Con Java 21, abra PowerShell en `citas-medicas`. Para Oracle Autonomous Database defina la carpeta extraída del wallet y el alias que usa SQL Developer.
 
 ```powershell
-$env:DB_URL = 'jdbc:oracle:thin:@localhost:1521/XEPDB1'
+$env:TNS_ADMIN = 'C:/Oracle/Wallet_BaseDatosFidelitas'
+$env:DB_URL = 'jdbc:oracle:thin:@basedatosfidelitas_high'
 $env:DB_USER = 'SISTEMA_CITAS_MEDICAS'
-$env:DB_PASSWORD = Read-Host 'Contrasena Oracle' -MaskInput
+$clave = Read-Host 'Contraseña de Oracle' -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $clave).Password
 .\mvnw.cmd spring-boot:run
 ```
 
-Para Oracle Autonomous Database, use la URL JDBC Thin del alias de su wallet, por ejemplo `jdbc:oracle:thin:@mi_servicio_high?TNS_ADMIN=C:/Oracle/wallet`. Use el usuario de ese esquema y mantenga el wallet y la contraseña fuera de Git.
+Ajuste las rutas y los valores al esquema instalado. Para Oracle XE local también se puede usar la URL `jdbc:oracle:thin:@localhost:1521/XEPDB1`. Mantenga el wallet y la contraseña fuera de Git.
 
-En `http://localhost:8080/api/conexion` verifique que el estado sea `CONECTADO`. En `http://localhost:8080/api/integracion` verifique `VERIFICADO` y `tablasConsultadas: 11` con datos de prueba de citas y pagos. En un esquema vacío, la respuesta indica cuántas consultas pudo ejecutar. Guarde ambas respuestas como evidencia de integración.
+Abra `http://localhost:8080`. En **Resumen** están las pruebas de conexión e integración. La navegación abre formularios y listas para las 11 tablas. Los cambios usan los procedimientos y paquetes existentes. Las consultas de funciones y el cursor de especialidad están en **Objetos PL/SQL**. En **Diccionario de datos** se pueden consultar columnas y restricciones de cada tabla.
+
+Para la defensa, use registros de prueba. Puede mostrar un alta, una edición y una eliminación en una tabla sin dependencias como Especialidades. Para Citas se puede mostrar la cancelación y luego el cambio en Historial. Las reglas de Oracle determinan cuándo se permite una eliminación física.
+
+El panel está pensado para la defensa desde la misma PC. De forma predeterminada, el servidor escucha en `127.0.0.1` y las escrituras conservan la protección CSRF de Spring Security.
