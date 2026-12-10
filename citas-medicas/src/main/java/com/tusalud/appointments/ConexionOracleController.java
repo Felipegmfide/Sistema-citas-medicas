@@ -34,7 +34,7 @@ public class ConexionOracleController {
             return ResponseEntity.ok(Map.of("estado", "CONECTADO", "usuario", conn.getMetaData().getUserName()));
         } catch (SQLException ex) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(Map.of("estado", "SIN_CONEXION", "detalle", "Revisar Oracle, usuario, contrasena y servicio XEPDB1"));
+                .body(Map.of("estado", "SIN_CONEXION", "detalle", "Revisar la URL JDBC, el usuario, la contrasena y el servicio Oracle"));
         }
     }
 
@@ -49,6 +49,23 @@ public class ConexionOracleController {
         } catch (SQLException ex) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(Map.of("error", "No se pudieron consultar las tablas. Verifica el esquema y la conexion."));
+        }
+    }
+
+    @GetMapping("/integracion")
+    public ResponseEntity<Map<String, Object>> integracion() {
+        try (Connection conn = dataSource.getConnection();
+             CallableStatement call = conn.prepareCall("{ call PD_VERIFICAR_INTEGRACION(?) }")) {
+            call.registerOutParameter(1, Types.NUMERIC);
+            call.execute();
+            int tablas = call.getInt(1);
+            return ResponseEntity.ok(Map.of(
+                "estado", tablas == 11 ? "VERIFICADO" : "DATOS_DE_PRUEBA_INSUFICIENTES",
+                "tablasConsultadas", tablas,
+                "tablasEsperadas", 11));
+        } catch (SQLException ex) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("estado", "ERROR", "detalle", "Verifica la conexion y la instalacion del CRUD."));
         }
     }
 

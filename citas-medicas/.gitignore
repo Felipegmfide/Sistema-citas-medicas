@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Oracle local credentials
+.env
+*.sso
+*.p12
+Wallet_*.zip

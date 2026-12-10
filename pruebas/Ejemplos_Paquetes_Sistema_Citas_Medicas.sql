@@ -1,0 +1,509 @@
+SET SERVEROUTPUT ON
+SAVEPOINT ejemplos;
+
+
+
+
+
+SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'PKG_CRUD_HORARIO'
+ORDER BY OBJECT_TYPE;
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_HORARIO.INSERTAR(
+        3,
+        1,
+        'LUNES',
+        '16:00',
+        '18:00',
+        'ACTIVO'
+    );
+END;
+/
+
+SELECT *
+FROM HORARIO
+ORDER BY ID_HORARIO;
+
+VARIABLE resultado REFCURSOR;
+
+BEGIN
+    PKG_CRUD_HORARIO.CONSULTAR(
+        3,
+        :resultado
+    );
+END;
+/
+
+PRINT resultado;
+
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_HORARIO.ACTUALIZAR(
+        3,
+        1,
+        'LUNES',
+        '16:00',
+        '19:00',
+        'ACTIVO'
+    );
+END;
+/
+
+SELECT *
+FROM HORARIO
+WHERE ID_HORARIO = 3;
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_HORARIO.ELIMINAR(3);
+END;
+/
+
+SELECT *
+FROM HORARIO
+ORDER BY ID_HORARIO;
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        'Total de horarios: ' || PKG_CRUD_HORARIO.TOTAL()
+    );
+END;
+/
+
+------MEDICO_ESPECIALIDAD
+DESC MEDICO_ESPECIALIDAD;
+
+SELECT *
+FROM MEDICO_ESPECIALIDAD
+ORDER BY ID_MEDICO, ID_ESPECIALIDAD;
+
+
+
+
+
+
+SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'PKG_CRUD_MEDICO_ESPECIALIDAD'
+ORDER BY OBJECT_TYPE;
+
+
+SELECT ID_MEDICO, ID_ESPECIALIDAD
+FROM MEDICO_ESPECIALIDAD
+ORDER BY ID_MEDICO, ID_ESPECIALIDAD;
+
+SELECT ID_MEDICO
+FROM MEDICO
+ORDER BY ID_MEDICO;
+
+SELECT ID_ESPECIALIDAD
+FROM ESPECIALIDAD
+ORDER BY ID_ESPECIALIDAD;
+
+SELECT ID_MEDICO, ID_ESPECIALIDAD
+FROM MEDICO_ESPECIALIDAD
+ORDER BY ID_MEDICO, ID_ESPECIALIDAD;
+
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_MEDICO_ESPECIALIDAD.INSERTAR(
+        P_ID_MEDICO => 1,
+        P_ID_ESPECIALIDAD => 2
+    );
+END;
+/
+
+
+SELECT ID_MEDICO, ID_ESPECIALIDAD
+FROM MEDICO_ESPECIALIDAD
+ORDER BY ID_MEDICO, ID_ESPECIALIDAD;
+
+
+-----actualizar
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_MEDICO_ESPECIALIDAD.ACTUALIZAR(
+        P_ID_MEDICO_ANTERIOR => 1,
+        P_ID_ESPECIALIDAD_ANTERIOR => 2,
+        P_ID_MEDICO_NUEVO => 3,
+        P_ID_ESPECIALIDAD_NUEVA => 1
+    );
+END;
+/
+
+SELECT ID_MEDICO, ID_ESPECIALIDAD
+FROM MEDICO_ESPECIALIDAD
+ORDER BY ID_MEDICO, ID_ESPECIALIDAD;
+
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_MEDICO_ESPECIALIDAD.ELIMINAR(
+        P_ID_MEDICO => 3,
+        P_ID_ESPECIALIDAD => 1
+    );
+END;
+/
+
+
+SELECT ID_MEDICO, ID_ESPECIALIDAD
+FROM MEDICO_ESPECIALIDAD
+ORDER BY ID_MEDICO, ID_ESPECIALIDAD;
+
+
+
+VARIABLE resultado REFCURSOR;
+
+BEGIN
+    PKG_CRUD_MEDICO_ESPECIALIDAD.CONSULTAR(
+        P_ID_MEDICO => 1,
+        P_ID_ESPECIALIDAD => 1,
+        P_RESULTADO => :resultado
+    );
+END;
+/
+
+PRINT resultado;
+
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        'Total de relaciones medico-especialidad: ' ||
+        PKG_CRUD_MEDICO_ESPECIALIDAD.TOTAL()
+    );
+END;
+/
+
+
+-----revisar tabla notificacion
+DESC NOTIFICACION;
+
+SELECT *
+FROM NOTIFICACION
+ORDER BY ID_NOTIFICACION;
+
+SELECT
+    CONSTRAINT_NAME,
+    CONSTRAINT_TYPE,
+    SEARCH_CONDITION
+FROM USER_CONSTRAINTS
+WHERE TABLE_NAME = 'NOTIFICACION'
+ORDER BY CONSTRAINT_TYPE, CONSTRAINT_NAME;
+
+
+---- revisar el paquete actual
+SELECT TEXT
+FROM USER_SOURCE
+WHERE NAME = 'PKG_CRUD_NOTIFICACION'
+AND TYPE = 'PACKAGE'
+ORDER BY LINE;
+
+
+
+SELECT TEXT
+FROM USER_SOURCE
+WHERE NAME = 'PKG_CRUD_NOTIFICACION'
+AND TYPE = 'PACKAGE BODY'
+ORDER BY LINE;
+
+
+
+
+
+
+SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME = 'PKG_CRUD_NOTIFICACION'
+ORDER BY OBJECT_TYPE;
+
+---revisar citas disponibles
+SELECT ID_CITA
+FROM CITA
+ORDER BY ID_CITA;
+
+SELECT *
+FROM NOTIFICACION
+ORDER BY ID_NOTIFICACION;
+
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_NOTIFICACION.INSERTAR(
+        P_ID_NOTIFICACION => 3,
+        P_ID_CITA => 1,
+        P_MENSAJE => 'Prueba de notificacion del sistema',
+        P_FECHA_ENVIO => TO_DATE('08/12/2026', 'DD/MM/YYYY'),
+        P_ESTADO => 'PENDIENTE'
+    );
+END;
+/
+
+
+SELECT *
+FROM NOTIFICACION
+ORDER BY ID_NOTIFICACION;
+
+
+----Actualizar
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_NOTIFICACION.ACTUALIZAR(
+        P_ID_NOTIFICACION => 3,
+        P_ID_CITA => 1,
+        P_MENSAJE => 'Notificacion actualizada correctamente',
+        P_FECHA_ENVIO => TO_DATE('09/12/2026', 'DD/MM/YYYY'),
+        P_ESTADO => 'ENVIADA'
+    );
+END;
+/
+
+
+SELECT *
+FROM NOTIFICACION
+WHERE ID_NOTIFICACION = 3;
+
+SET SERVEROUTPUT ON;
+
+BEGIN
+    PKG_CRUD_NOTIFICACION.ELIMINAR(
+        P_ID_NOTIFICACION => 3
+    );
+END;
+/
+
+
+SELECT *
+FROM NOTIFICACION
+ORDER BY ID_NOTIFICACION;
+
+-- probar total las que existe en la tabla
+SET SERVEROUTPUT ON;
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE(
+        'Total de notificaciones: ' ||
+        PKG_CRUD_NOTIFICACION.TOTAL()
+    );
+END;
+/
+
+SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME IN (
+    'PKG_CRUD_HORARIO',
+    'PKG_CRUD_MEDICO_ESPECIALIDAD',
+    'PKG_CRUD_NOTIFICACION'
+)
+ORDER BY OBJECT_NAME, OBJECT_TYPE;
+
+-- ==========================================
+-- PKG_CRUD_PACIENTE (ESPECIFICACION Y CUERPO)
+-- ==========================================
+
+
+
+
+-- ==========================================
+-- PKG_CRUD_MEDICO (ESPECIFICACION Y CUERPO)
+-- ==========================================
+
+
+
+
+-- ==========================================
+-- PKG_CRUD_ESPECIALIDAD (ESPECIFICACION Y CUERPO)
+-- ==========================================
+
+
+
+
+-- ==========================================
+-- PRUEBAS Y VERIFICACION FINAL
+-- ==========================================
+SET SERVEROUTPUT ON;
+
+-- PACIENTE
+INSERT INTO USUARIO (ID_USUARIO, CORREO, CONTRASENA, ESTADO, ID_ROL)
+VALUES (5, 'prueba.paciente@tusalud.com', 'HASH_PENDIENTE', 'ACTIVO', 3);
+
+BEGIN
+    PKG_CRUD_PACIENTE.INSERTAR(
+        P_ID_PACIENTE      => 3,
+        P_ID_USUARIO       => 5,
+        P_IDENTIFICACION   => '555555555',
+        P_NOMBRE           => 'Laura',
+        P_APELLIDO1        => 'Mendez',
+        P_APELLIDO2        => 'Solis',
+        P_TELEFONO         => '88885555',
+        P_FECHA_NACIMIENTO => TO_DATE('10/03/1999', 'DD/MM/YYYY'),
+        P_DIRECCION        => 'San Jose',
+        P_ESTADO           => 'ACTIVO'
+    );
+END;
+/
+
+VARIABLE resultado_pac REFCURSOR;
+BEGIN
+    PKG_CRUD_PACIENTE.CONSULTAR(3, :resultado_pac);
+END;
+/
+PRINT resultado_pac;
+
+BEGIN
+    PKG_CRUD_PACIENTE.LISTAR(:resultado_pac);
+END;
+/
+PRINT resultado_pac;
+
+BEGIN
+    PKG_CRUD_PACIENTE.ACTUALIZAR(
+        P_ID_PACIENTE      => 3,
+        P_ID_USUARIO       => 5,
+        P_IDENTIFICACION   => '555555555',
+        P_NOMBRE           => 'Laura Sofia',
+        P_APELLIDO1        => 'Mendez',
+        P_APELLIDO2        => 'Solis',
+        P_TELEFONO         => '88990011',
+        P_FECHA_NACIMIENTO => TO_DATE('10/03/1999', 'DD/MM/YYYY'),
+        P_DIRECCION        => 'Cartago',
+        P_ESTADO           => 'ACTIVO'
+    );
+END;
+/
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Total de pacientes: ' || PKG_CRUD_PACIENTE.TOTAL());
+END;
+/
+
+BEGIN
+    PKG_CRUD_PACIENTE.ELIMINAR(3);
+END;
+/
+DELETE FROM USUARIO WHERE ID_USUARIO = 5;
+
+-- MEDICO
+BEGIN
+    PKG_CRUD_MEDICO.INSERTAR(
+        P_ID_MEDICO      => 4,
+        P_IDENTIFICACION => '666666666',
+        P_NOMBRE         => 'Andres',
+        P_APELLIDO1      => 'Rojas',
+        P_APELLIDO2      => 'Jimenez',
+        P_TELEFONO       => '88776655',
+        P_CORREO         => 'andres@tusalud.com',
+        P_ESTADO         => 'ACTIVO'
+    );
+END;
+/
+
+VARIABLE resultado_med REFCURSOR;
+BEGIN
+    PKG_CRUD_MEDICO.CONSULTAR(4, :resultado_med);
+END;
+/
+PRINT resultado_med;
+
+BEGIN
+    PKG_CRUD_MEDICO.LISTAR(:resultado_med);
+END;
+/
+PRINT resultado_med;
+
+BEGIN
+    PKG_CRUD_MEDICO.ACTUALIZAR(
+        P_ID_MEDICO      => 4,
+        P_IDENTIFICACION => '666666666',
+        P_NOMBRE         => 'Andres Felipe',
+        P_APELLIDO1      => 'Rojas',
+        P_APELLIDO2      => 'Jimenez',
+        P_TELEFONO       => '88001122',
+        P_CORREO         => 'andres@tusalud.com',
+        P_ESTADO         => 'ACTIVO'
+    );
+END;
+/
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Total de medicos: ' || PKG_CRUD_MEDICO.TOTAL());
+END;
+/
+
+BEGIN
+    PKG_CRUD_MEDICO.ELIMINAR(4);
+END;
+/
+
+-- ESPECIALIDAD
+BEGIN
+    PKG_CRUD_ESPECIALIDAD.INSERTAR(
+        P_ID_ESPECIALIDAD => 4,
+        P_NOMBRE          => 'Dermatologia',
+        P_DESCRIPCION     => 'Atencion de enfermedades de la piel',
+        P_ESTADO          => 'ACTIVO'
+    );
+END;
+/
+
+VARIABLE resultado_esp REFCURSOR;
+BEGIN
+    PKG_CRUD_ESPECIALIDAD.CONSULTAR(4, :resultado_esp);
+END;
+/
+PRINT resultado_esp;
+
+BEGIN
+    PKG_CRUD_ESPECIALIDAD.LISTAR(:resultado_esp);
+END;
+/
+PRINT resultado_esp;
+
+BEGIN
+    PKG_CRUD_ESPECIALIDAD.ACTUALIZAR(
+        P_ID_ESPECIALIDAD => 4,
+        P_NOMBRE          => 'Dermatologia Clinica',
+        P_DESCRIPCION     => 'Diagnostico y tratamiento de la piel',
+        P_ESTADO          => 'ACTIVO'
+    );
+END;
+/
+
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Total de especialidades: ' || PKG_CRUD_ESPECIALIDAD.TOTAL());
+END;
+/
+
+BEGIN
+    PKG_CRUD_ESPECIALIDAD.ELIMINAR(4);
+END;
+/
+
+SELECT OBJECT_NAME, OBJECT_TYPE, STATUS
+FROM USER_OBJECTS
+WHERE OBJECT_NAME IN (
+    'PKG_CRUD_HORARIO',
+    'PKG_CRUD_MEDICO_ESPECIALIDAD',
+    'PKG_CRUD_NOTIFICACION',
+    'PKG_CRUD_PACIENTE',
+    'PKG_CRUD_MEDICO',
+    'PKG_CRUD_ESPECIALIDAD'
+)
+ORDER BY OBJECT_NAME, OBJECT_TYPE;
+ROLLBACK TO ejemplos;
