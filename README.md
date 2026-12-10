@@ -1,6 +1,16 @@
 # Sistema de citas médicas
 
-Proyecto de Oracle PL/SQL con una aplicación web Spring Boot para verificar la conexión y la ejecución de objetos de base de datos.
+Sistema web Spring Boot para gestionar citas médicas con Oracle PL/SQL. El panel permite operar sobre las 11 tablas y consultar la integración y el diccionario de datos.
+
+## Descargar y ejecutar con la base del equipo
+
+1. Descargue el proyecto desde **Code → Download ZIP** en GitHub y extráigalo, o clone el repositorio con `git clone https://github.com/Felipegmfide/Sistema-citas-medicas.git`.
+2. Tenga un JDK 21 instalado y compruebe que `java -version` funcione. Maven Wrapper descarga Maven y las dependencias en el primer arranque.
+3. Solicite al responsable de Oracle el wallet y el acceso al esquema del equipo por un canal privado. Extraiga el wallet en su equipo y compruebe que la conexión funciona en SQL Developer. Se requiere el esquema con las tablas y los procedimientos ya instalados. Para la base compartida, basta con usar el esquema existente.
+4. Abra PowerShell en `citas-medicas` y ejecute `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Iniciar-CitasMedicas.ps1`. Si Windows señala que el script descargado está bloqueado, ejecute `Unblock-File -LiteralPath .\Iniciar-CitasMedicas.ps1` e intente de nuevo. Escriba la ruta de la carpeta extraída del wallet y la contraseña que usa en SQL Developer. Si el usuario o el servicio difieren de los valores del equipo, indique `-UsuarioOracle` y `-Servicio` al ejecutar el script. La sección **Conexión manual** muestra los comandos equivalentes.
+5. Cuando la terminal muestre `Started CitasMedicasApplication`, abra [el panel local](http://localhost:8080). En **Resumen** pruebe la conexión y la integración. Con los datos de demostración, la integración debe indicar que se consultaron las 11 tablas.
+
+El repositorio contiene el código y los scripts. El acceso a Oracle se entrega por separado a cada integrante autorizado. Cada instancia del panel se ejecuta en su propia PC. Si los integrantes usan el mismo esquema, verán los cambios guardados por los demás.
 
 | Integrante | Tablas | Implementación |
 | --- | --- | --- |
@@ -20,9 +30,9 @@ En una operación normal de cancelación se utiliza `PD_CANCELAR_CITA` y el trig
 
 Los archivos `pruebas/Ejemplos_*.sql` conservan los ejercicios de avances anteriores. Algunos requieren los registros de ejemplo del export. Para la evidencia final, guarde las capturas o la salida real de los pasos 2 a 4 en `pruebas/evidencias/`.
 
-## Ejecutar la aplicación
+## Conexión manual
 
-Con Java 21, abra PowerShell en `citas-medicas`. Para Oracle Autonomous Database defina la carpeta extraída del wallet y el alias que usa SQL Developer.
+Abra PowerShell en `citas-medicas`. Ajuste la ruta de la carpeta extraída del wallet y use el alias y el usuario de su conexión en SQL Developer.
 
 ```powershell
 $env:TNS_ADMIN = 'C:/Oracle/Wallet_BaseDatosFidelitas'

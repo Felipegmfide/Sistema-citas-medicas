@@ -1,0 +1,11 @@
+# Configuración local de Oracle
+.env
+.env.local
+Wallet_*/
+Wallet_*.zip
+*.sso
+*.p12
+*.jks
+tnsnames.ora
+sqlnet.ora
+ojdbc.properties
